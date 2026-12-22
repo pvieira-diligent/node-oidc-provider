@@ -4470,11 +4470,12 @@ Specifies a function that shall be invoked whenever the authorization server nee
 Before each invocation the authorization server sets the following fetch options:
 - `signal` to `AbortSignal.timeout(2500)`
 - `headers` to a new `Headers` instance with the `user-agent` header set to an empty string in order to remove the default one
+- `redirect` to `'manual'`, so redirects are not followed and a `3xx` response is treated as an error by every caller
 - `dispatcher`, when the built-in SSRF protection can be initialized, to a custom `undici.Agent` that rejects connections to private, loopback, and other non-globally-routable IP addresses, helping mitigate Server-Side Request Forgery (SSRF)
 
 The built-in SSRF protection is best effort and requires a plain `undici.Agent` as the global dispatcher. With `EnvHttpProxyAgent` selected by `NODE_USE_ENV_PROXY=1` or `--use-env-proxy`, or another unsupported dispatcher, initialization emits a warning on the first fetch and outgoing requests continue without checking for special-use IP addresses. Applications using these configurations are responsible for enforcing destination restrictions through application, network, or proxy policy.
 
-Custom fetch implementations should forward the supplied fetch options, including `dispatcher`. If an implementation replaces or ignores the dispatcher, it is responsible for enforcing equivalent destination restrictions, including when using a proxy.
+Custom fetch implementations should forward the supplied fetch options, including `redirect` and `dispatcher`. If an implementation replaces or ignores the dispatcher, it is responsible for enforcing equivalent destination restrictions, including when using a proxy.
 
 
 _**default value**_:

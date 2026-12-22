@@ -272,6 +272,19 @@ describe('features.ciba', () => {
           .reply(400);
         return assert.rejects(fixture2.provider.backchannelResult(request, result), { name: 'Error', message: 'expected 204 No Content from https://rp.example.com/ping, got: 400 Bad Request' });
       });
+
+      it('does not follow redirects when pinging the client', { timeout: 3000 }, async () => {
+        const result = new fixture2.provider.Grant({ clientId: 'client-ping', accountId: 'accountId' });
+        const request = new fixture2.provider.BackchannelAuthenticationRequest({ clientId: 'client-ping', accountId: 'accountId', params: { client_notification_token: 'foo' } });
+        // net connect is disabled, so a followed redirect would fail with a different error
+        mock('https://rp.example.com')
+          .intercept({
+            path: '/ping',
+            method: 'POST',
+          })
+          .reply(302, '', { headers: { location: 'https://other.example.com/ping' } });
+        return assert.rejects(fixture2.provider.backchannelResult(request, result), { name: 'Error', message: 'expected 204 No Content from https://rp.example.com/ping, got: 302 Found' });
+      });
     });
 
     describe('backchannel_authentication_endpoint', () => {

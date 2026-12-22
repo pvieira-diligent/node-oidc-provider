@@ -265,6 +265,29 @@ describe('pairwise features', () => {
         });
       });
 
+      it('does not follow redirects', { timeout: 3000 }, () => {
+        // net connect is disabled, so a followed redirect would fail with a different error
+        mock('https://client.example.com')
+          .intercept({
+            path: '/sector',
+          })
+          .reply(302, '', { headers: { location: 'https://other.example.com/sector' } });
+
+        return addClient(fixture3.provider, {
+          client_id: 'client',
+          client_secret: 'secret',
+          redirect_uris: ['https://client.example.com/cb'],
+          sector_identifier_uri: 'https://client.example.com/sector',
+          subject_type: 'pairwise',
+        }).then((client) => {
+          assert.ok(!(client));
+        }, (err) => {
+          assert.ok(err);
+          assert.equal(err.message, 'invalid_client_metadata');
+          assert.equal(err.error_description, 'unexpected sector_identifier_uri response status code, expected 200 OK, got 302 Found');
+        });
+      });
+
       it('handles got lib errors', { timeout: 3000 }, () => {
         mock('https://client.example.com')
           .intercept({

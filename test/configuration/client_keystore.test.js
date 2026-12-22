@@ -170,6 +170,21 @@ describe('client keystore refresh', () => {
     });
   });
 
+  it('does not follow redirects', { timeout: 3000 }, async () => {
+    // net connect is disabled, so a followed redirect would fail with a different cause
+    setResponse('', 302, { location: 'https://other.example.com/jwks' });
+
+    const client = await fixture.provider.Client.find('client');
+    sinon.stub(client.asymmetricKeyStore, 'fresh').returns(false);
+    return assert.rejects(client.asymmetricKeyStore.refresh(), (err) => {
+      assert.ok(err instanceof Error);
+      assert.equal(err.message, 'invalid_client_metadata');
+      assert.deepEqual(err.error_description, 'client JSON Web Key Set failed to be refreshed');
+      assert.equal(err.cause.message, 'unexpected jwks_uri response status code, expected 200 OK, got 302 Found');
+      return true;
+    });
+  });
+
   it('only accepts parseable json', { timeout: 3000 }, async () => {
     setResponse('not json');
 

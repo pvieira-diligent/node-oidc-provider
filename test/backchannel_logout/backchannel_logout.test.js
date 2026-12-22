@@ -91,6 +91,22 @@ describe('Back-Channel Logout 1.0', () => {
         message: 'expected 200 OK from https://no-sid.example.com/backchannel_logout, got: 500 Internal Server Error',
       });
     });
+
+    it('does not follow redirects', { timeout: 3000 }, async () => {
+      const client = await fixture1.provider.Client.find('no-sid');
+
+      // net connect is disabled, so a followed redirect would fail with a different error
+      mock('https://no-sid.example.com')
+        .intercept({
+          path: '/backchannel_logout',
+          method: 'POST',
+        })
+        .reply(302, '', { headers: { location: 'https://other.example.com/backchannel_logout' } });
+
+      return assert.rejects(client.backchannelLogout('subject', 'foo'), {
+        message: 'expected 200 OK from https://no-sid.example.com/backchannel_logout, got: 302 Found',
+      });
+    });
   });
 
   describe('discovery', () => {
